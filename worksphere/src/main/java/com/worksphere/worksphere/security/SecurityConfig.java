@@ -36,23 +36,21 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    // Password encoder
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
     // CORS configuration
-
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(List.of(
+        configuration.setAllowedOriginPatterns(List.of(
                 "http://localhost:5173",
                 "https://frontend-one-taupe-17.vercel.app",
-                "https://frontend-p66zmtkzo-kanchan112233s-projects.vercel.app"
+                "https://frontend-*-kanchan112233s-projects.vercel.app"
         ));
 
         configuration.setAllowedMethods(List.of(
@@ -71,7 +69,6 @@ public class SecurityConfig {
         return source;
     }
 
-    // Authentication provider
     @Bean
     public AuthenticationProvider authenticationProvider(
             CustomUserDetailsService userDetailsService,
@@ -86,16 +83,13 @@ public class SecurityConfig {
         return provider;
     }
 
-    // Authentication manager
     @Bean
     public AuthenticationManager authenticationManager(
             AuthenticationProvider authenticationProvider
     ) {
-
         return new ProviderManager(authenticationProvider);
     }
 
-    // Security filter chain
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
@@ -106,58 +100,45 @@ public class SecurityConfig {
     ) throws Exception {
 
         http
-
-                // Enable CORS
                 .cors(cors ->
                         cors.configurationSource(corsConfigurationSource)
                 )
 
-                // Disable CSRF for JWT authentication
                 .csrf(csrf -> csrf.disable())
 
-                // Stateless authentication
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(
                                 SessionCreationPolicy.STATELESS
                         )
                 )
 
-                // Authentication provider
                 .authenticationProvider(authenticationProvider)
 
-                // Authorization rules
                 .authorizeHttpRequests(auth -> auth
 
-                        // Allow browser preflight requests
                         .requestMatchers(
                                 HttpMethod.OPTIONS,
                                 "/**"
                         ).permitAll()
 
-                        // Allow internal error dispatches
                         .dispatcherTypeMatchers(
                                 DispatcherType.ERROR
                         ).permitAll()
 
-                        // Public health endpoint
                         .requestMatchers("/api/health").permitAll()
 
-                        // Public login and company registration
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/v1/companies/register",
                                 "/api/v1/auth/login"
                         ).permitAll()
 
-                        // Only SUPER_ADMIN can access platform APIs
                         .requestMatchers("/api/v1/super-admin/**")
                         .hasAuthority("SUPER_ADMIN")
 
-                        // All other endpoints require authentication
                         .anyRequest().authenticated()
                 )
 
-                // Unauthorized response
                 .exceptionHandling(exception ->
                         exception.authenticationEntryPoint(
                                 (request, response, exceptionAuth) -> {
@@ -179,17 +160,14 @@ public class SecurityConfig {
                         )
                 )
 
-                // Disable default authentication
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
 
-                // JWT filter
                 .addFilterBefore(
                         jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class
                 )
 
-                // Tenant filter
                 .addFilterAfter(
                         tenantContextFilter,
                         JwtAuthenticationFilter.class
@@ -198,7 +176,6 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // Prevent duplicate JWT servlet filter registration
     @Bean
     public FilterRegistrationBean<JwtAuthenticationFilter>
     jwtFilterRegistration(JwtAuthenticationFilter filter) {
@@ -211,7 +188,6 @@ public class SecurityConfig {
         return registration;
     }
 
-    // Prevent duplicate tenant servlet filter registration
     @Bean
     public FilterRegistrationBean<TenantContextFilter>
     tenantFilterRegistration(TenantContextFilter filter) {
