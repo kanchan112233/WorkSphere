@@ -173,7 +173,7 @@ public class SecurityConfig {
                                     response.setCharacterEncoding("UTF-8");
 
                                     response.getWriter().write(
-                                            "{\"message\":\"Authentication required\"}"
+                                            "{\"message\":\"Invalid Email or Password\"}"
                                     );
                                 }
                         )

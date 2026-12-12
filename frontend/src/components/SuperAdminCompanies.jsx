@@ -2,19 +2,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ArrowLeft,
-  Building2,
-  Plus,
-  Search,
-  Pencil,
-  Power,
-  RefreshCw,
-  X,
-  Users,
-  CalendarDays,
+  ArrowLeft, Building2, Plus, Search, Pencil, Power,
+  RefreshCw, X, Users, CalendarDays,
 } from "lucide-react";
-
-const API_URL = "http://localhost:8080/api/v1/super-admin/companies";
+import { apiRequest } from "../services/api";
 
 const emptyForm = {
   name: "",
@@ -24,6 +15,8 @@ const emptyForm = {
   email: "",
   password: "",
 };
+
+const BASE = "/super-admin/companies";
 
 function SuperAdminCompanies() {
   const navigate = useNavigate();
@@ -38,38 +31,14 @@ function SuperAdminCompanies() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const token = localStorage.getItem("worksphereToken");
-
-  const request = async (url, options = {}) => {
-    const response = await fetch(url, {
-      ...options,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        ...options.headers,
-      },
-    });
-
-    const data = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      throw new Error(
-        data?.message || data?.error || "Something went wrong."
-      );
-    }
-
-    return data;
-  };
-
   const loadCompanies = async () => {
     try {
       setLoading(true);
       setError("");
-
-      const data = await request(API_URL);
+      const data = await apiRequest(BASE);
       setCompanies(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Unable to load companies.");
     } finally {
       setLoading(false);
     }
@@ -81,11 +50,7 @@ function SuperAdminCompanies() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-
-    setForm((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setForm((prev) => ({ ...prev, [name]: value }));
   };
 
   const openCreateForm = () => {
@@ -124,17 +89,16 @@ function SuperAdminCompanies() {
       setSuccess("");
 
       if (editingCompany) {
-        await request(`${API_URL}/${editingCompany.id}`, {
+        await apiRequest(`${BASE}/${editingCompany.id}`, {
           method: "PUT",
           body: JSON.stringify({
             name: form.name,
             slug: form.slug,
           }),
         });
-
         setSuccess("Company updated successfully.");
       } else {
-        await request(API_URL, {
+        await apiRequest(BASE, {
           method: "POST",
           body: JSON.stringify({
             name: form.name,
@@ -147,14 +111,13 @@ function SuperAdminCompanies() {
             },
           }),
         });
-
         setSuccess("Company created successfully.");
       }
 
       closeForm();
       await loadCompanies();
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Unable to save company.");
     } finally {
       setSaving(false);
     }
@@ -176,7 +139,7 @@ function SuperAdminCompanies() {
       setError("");
       setSuccess("");
 
-      await request(`${API_URL}/${company.id}/status`, {
+      await apiRequest(`${BASE}/${company.id}/status`, {
         method: "PATCH",
         body: JSON.stringify({ status: newStatus }),
       });
@@ -184,13 +147,12 @@ function SuperAdminCompanies() {
       setSuccess(`${company.name} is now ${newStatus}.`);
       await loadCompanies();
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Unable to update company.");
     }
   };
 
   const filteredCompanies = companies.filter((company) => {
     const query = search.toLowerCase();
-
     return (
       company.name?.toLowerCase().includes(query) ||
       company.slug?.toLowerCase().includes(query) ||
@@ -213,7 +175,6 @@ function SuperAdminCompanies() {
           <div className="sa-companies-logo">
             <Building2 size={22} />
           </div>
-
           <div>
             <h2>WorkSphere</h2>
             <span>SUPER ADMINISTRATION</span>
@@ -239,25 +200,18 @@ function SuperAdminCompanies() {
             </p>
           </div>
 
-          <button
-            className="sa-primary-button"
-            onClick={openCreateForm}
-          >
+          <button className="sa-primary-button" onClick={openCreateForm}>
             <Plus size={18} />
             Create Company
           </button>
         </div>
 
         {error && <div className="sa-alert sa-alert-error">{error}</div>}
-        {success && (
-          <div className="sa-alert sa-alert-success">{success}</div>
-        )}
+        {success && <div className="sa-alert sa-alert-success">{success}</div>}
 
         <section className="sa-company-stats">
           <div className="sa-stat-card">
-            <div className="sa-stat-icon">
-              <Building2 size={21} />
-            </div>
+            <div className="sa-stat-icon"><Building2 size={21} /></div>
             <div>
               <span>Total Companies</span>
               <h2>{companies.length}</h2>
@@ -265,9 +219,7 @@ function SuperAdminCompanies() {
           </div>
 
           <div className="sa-stat-card">
-            <div className="sa-stat-icon active-icon">
-              <Power size={21} />
-            </div>
+            <div className="sa-stat-icon active-icon"><Power size={21} /></div>
             <div>
               <span>Active Companies</span>
               <h2>{activeCount}</h2>
@@ -275,9 +227,7 @@ function SuperAdminCompanies() {
           </div>
 
           <div className="sa-stat-card">
-            <div className="sa-stat-icon suspended-icon">
-              <Power size={21} />
-            </div>
+            <div className="sa-stat-icon suspended-icon"><Power size={21} /></div>
             <div>
               <span>Suspended Companies</span>
               <h2>{suspendedCount}</h2>
@@ -291,7 +241,6 @@ function SuperAdminCompanies() {
               <h3>All Companies</h3>
               <p>Manage your WorkSphere organizations</p>
             </div>
-
             <button
               className="sa-refresh-button"
               onClick={loadCompanies}
@@ -334,7 +283,6 @@ function SuperAdminCompanies() {
                     <th>Actions</th>
                   </tr>
                 </thead>
-
                 <tbody>
                   {filteredCompanies.map((company) => (
                     <tr key={company.id}>
@@ -387,7 +335,6 @@ function SuperAdminCompanies() {
                           >
                             <Pencil size={16} />
                           </button>
-
                           <button
                             className={`sa-action-button ${
                               company.status === "ACTIVE"
@@ -422,16 +369,13 @@ function SuperAdminCompanies() {
           >
             <div className="sa-modal-header">
               <div>
-                <h2>
-                  {editingCompany ? "Edit Company" : "Create Company"}
-                </h2>
+                <h2>{editingCompany ? "Edit Company" : "Create Company"}</h2>
                 <p>
                   {editingCompany
                     ? "Update organization details."
                     : "Add a new organization and its first administrator."}
                 </p>
               </div>
-
               <button className="sa-close-button" onClick={closeForm}>
                 <X size={20} />
               </button>
@@ -477,7 +421,6 @@ function SuperAdminCompanies() {
                         required
                       />
                     </div>
-
                     <div>
                       <label>Last Name</label>
                       <input
@@ -513,9 +456,7 @@ function SuperAdminCompanies() {
                 </div>
               )}
 
-              {error && (
-                <div className="sa-alert sa-alert-error">{error}</div>
-              )}
+              {error && <div className="sa-alert sa-alert-error">{error}</div>}
 
               <div className="sa-modal-actions">
                 <button
@@ -525,7 +466,6 @@ function SuperAdminCompanies() {
                 >
                   Cancel
                 </button>
-
                 <button
                   type="submit"
                   className="sa-primary-button"

@@ -1,14 +1,10 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowLeft,
-  Home,
-  RefreshCw,
-} from "lucide-react";
+import { ArrowLeft, Home, RefreshCw } from "lucide-react";
+import { apiRequest } from "../services/api";
 
-const API =
-  "http://localhost:8080/api/v1/super-admin/companies/requests";
+const API = "/super-admin/companies/requests";
 
 export default function SuperAdminRegistrationRequests() {
   const [requests, setRequests] = useState([]);
@@ -17,27 +13,13 @@ export default function SuperAdminRegistrationRequests() {
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
 
-  const token = localStorage.getItem("worksphereToken");
-
   const loadRequests = async () => {
     try {
       setError("");
-
-      const response = await fetch(API, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Unable to load requests");
-      }
-
-      setRequests(data);
+      const data = await apiRequest(API);
+      setRequests(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Unable to load requests.");
     } finally {
       setPageLoading(false);
     }
@@ -47,7 +29,6 @@ export default function SuperAdminRegistrationRequests() {
     loadRequests();
   }, []);
 
-  // APPROVE OR REJECT COMPANY
   const handleAction = async (id, approve) => {
     let reason = "";
 
@@ -75,20 +56,11 @@ export default function SuperAdminRegistrationRequests() {
     setSuccess("");
 
     try {
-      const url = approve
+      const endpoint = approve
         ? `${API}/${id}/approve`
         : `${API}/${id}/reject?reason=${encodeURIComponent(reason.trim())}`;
 
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error("Unable to process request");
-      }
+      await apiRequest(endpoint, { method: "POST" });
 
       await loadRequests();
 
@@ -98,13 +70,12 @@ export default function SuperAdminRegistrationRequests() {
           : "Company registration rejected successfully."
       );
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Unable to process request.");
     } finally {
       setLoading(false);
     }
   };
 
-  // REQUEST COUNTS
   const pendingCount = requests.filter(
     (r) => r.status === "PENDING"
   ).length;
@@ -117,7 +88,6 @@ export default function SuperAdminRegistrationRequests() {
     (r) => r.status === "REJECTED"
   ).length;
 
-  // STATUS CLASS
   const getStatusClass = (status) => {
     switch (status) {
       case "APPROVED":
@@ -129,10 +99,8 @@ export default function SuperAdminRegistrationRequests() {
     }
   };
 
-  // DATE FORMAT
   const formatDate = (date) => {
     if (!date) return "Not available";
-
     const parsedDate = new Date(date);
 
     return Number.isNaN(parsedDate.getTime())
@@ -143,10 +111,7 @@ export default function SuperAdminRegistrationRequests() {
   return (
     <div className="ws-requests-page">
       <div className="container-fluid px-lg-5">
-
-        {/* NAVIGATION */}
         <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-
           <Link
             to="/super-admin/dashboard"
             className="btn btn-outline-secondary"
@@ -155,25 +120,18 @@ export default function SuperAdminRegistrationRequests() {
             Back to Dashboard
           </Link>
 
-          <Link
-            to="/"
-            className="btn btn-outline-primary"
-          >
+          <Link to="/" className="btn btn-outline-primary">
             <Home size={16} className="me-2" />
             Home
           </Link>
-
         </div>
 
-        {/* PAGE HEADER */}
         <div className="ws-requests-header">
           <div>
             <span className="ws-admin-eyebrow">
               WORKSPHERE ADMINISTRATION
             </span>
-
             <h1>Company Registration Requests</h1>
-
             <p>
               Review applications and manage new company registrations
               submitted to WorkSphere.
@@ -190,9 +148,7 @@ export default function SuperAdminRegistrationRequests() {
           </button>
         </div>
 
-        {/* SUMMARY CARDS */}
         <div className="row g-3 mb-4">
-
           <div className="col-md-4">
             <div className="ws-summary-card">
               <div className="ws-summary-icon pending-icon">◷</div>
@@ -222,22 +178,18 @@ export default function SuperAdminRegistrationRequests() {
               </div>
             </div>
           </div>
-
         </div>
 
-        {/* REQUEST LIST HEADER */}
         <div className="ws-request-list-header">
           <div>
             <h4>Registration Applications</h4>
             <p>All company registration requests</p>
           </div>
-
           <span className="ws-total-count">
             {requests.length} Total Requests
           </span>
         </div>
 
-        {/* ALERTS */}
         {error && (
           <div className="alert alert-danger" role="alert">
             {error}
@@ -250,7 +202,6 @@ export default function SuperAdminRegistrationRequests() {
           </div>
         )}
 
-        {/* LOADING */}
         {pageLoading && (
           <div className="ws-empty-state">
             <div className="spinner-border text-primary mb-3" />
@@ -258,7 +209,6 @@ export default function SuperAdminRegistrationRequests() {
           </div>
         )}
 
-        {/* EMPTY STATE */}
         {!pageLoading && requests.length === 0 && !error && (
           <div className="ws-empty-state">
             <div className="ws-empty-icon">▤</div>
@@ -269,21 +219,16 @@ export default function SuperAdminRegistrationRequests() {
           </div>
         )}
 
-        {/* COMPANY REQUEST CARDS */}
         {!pageLoading && requests.length > 0 && (
           <div className="row g-4">
-
             {requests.map((request) => (
               <div className="col-12 col-xl-6" key={request.id}>
                 <div className="ws-request-card">
-
-                  {/* CARD HEADER */}
                   <div className="ws-request-card-header">
                     <div className="d-flex align-items-center gap-3">
                       <div className="ws-company-avatar">
                         {request.companyName?.charAt(0)?.toUpperCase() || "C"}
                       </div>
-
                       <div>
                         <h5>{request.companyName}</h5>
                         <span className="ws-company-slug">
@@ -303,9 +248,7 @@ export default function SuperAdminRegistrationRequests() {
 
                   <div className="ws-request-divider" />
 
-                  {/* COMPANY INFORMATION */}
                   <div className="ws-request-details">
-
                     <div className="ws-detail-item">
                       <span>Company Name</span>
                       <strong>{request.companyName}</strong>
@@ -332,10 +275,8 @@ export default function SuperAdminRegistrationRequests() {
                       <span>Submitted On</span>
                       <strong>{formatDate(request.createdAt)}</strong>
                     </div>
-
                   </div>
 
-                  {/* REJECTION REASON */}
                   {request.rejectionReason && (
                     <div className="ws-rejection-reason">
                       <strong>Rejection Reason</strong>
@@ -343,10 +284,8 @@ export default function SuperAdminRegistrationRequests() {
                     </div>
                   )}
 
-                  {/* ACTION BUTTONS */}
                   {request.status === "PENDING" ? (
                     <div className="ws-request-actions">
-
                       <button
                         className="btn ws-approve-btn"
                         disabled={loading}
@@ -362,7 +301,6 @@ export default function SuperAdminRegistrationRequests() {
                       >
                         ✕ Reject
                       </button>
-
                     </div>
                   ) : (
                     <div className="ws-processed-message">
@@ -371,14 +309,11 @@ export default function SuperAdminRegistrationRequests() {
                         : "This company registration has been rejected."}
                     </div>
                   )}
-
                 </div>
               </div>
             ))}
-
           </div>
         )}
-
       </div>
     </div>
   );

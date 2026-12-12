@@ -2,19 +2,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ShieldCheck,
-  LayoutDashboard,
-  Users,
-  Plus,
-  Search,
-  RefreshCw,
-  Building2,
-  UserCheck,
-  UserX,
-  X,
+  ShieldCheck, LayoutDashboard, Users, Plus, Search,
+  RefreshCw, Building2, UserCheck, UserX, X,
 } from "lucide-react";
-
-const BASE = "http://localhost:8080/api/v1/super-admin";
+import { apiRequest } from "../services/api";
 
 function SuperAdminAdministrators() {
   const navigate = useNavigate();
@@ -36,28 +27,8 @@ function SuperAdminAdministrators() {
     password: "",
   });
 
-  const request = async (url, options = {}) => {
-    const token = localStorage.getItem("worksphereToken");
-
-    const response = await fetch(`${BASE}${url}`, {
-      ...options,
-      headers: {
-        ...options.headers,
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-    });
-
-    const data = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      throw new Error(
-        data?.message || data?.error || "Something went wrong."
-      );
-    }
-
-    return data;
-  };
+  const request = (url, options = {}) =>
+    apiRequest(`/super-admin${url}`, options);
 
   const loadData = async () => {
     try {
@@ -84,11 +55,7 @@ function SuperAdminAdministrators() {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-
-    setForm((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setForm((prev) => ({ ...prev, [name]: value }));
   };
 
   const createAdministrator = async (e) => {
@@ -108,7 +75,6 @@ function SuperAdminAdministrators() {
       });
 
       setSuccess("Administrator created successfully.");
-
       setForm({
         companyId: "",
         firstName: "",
@@ -130,27 +96,20 @@ function SuperAdminAdministrators() {
     const newStatus =
       admin.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
 
-    if (
-      !window.confirm(
-        `Are you sure you want to ${
-          newStatus === "ACTIVE" ? "activate" : "deactivate"
-        } this administrator?`
-      )
-    ) {
-      return;
-    }
+    if (!window.confirm(
+      `Are you sure you want to ${
+        newStatus === "ACTIVE" ? "activate" : "deactivate"
+      } this administrator?`
+    )) return;
 
     try {
       setError("");
       setSuccess("");
 
-      await request(
-        `/administrators/${admin.membershipId}/status`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({ status: newStatus }),
-        }
-      );
+      await request(`/administrators/${admin.membershipId}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: newStatus }),
+      });
 
       setSuccess(
         `Administrator ${
@@ -178,20 +137,15 @@ function SuperAdminAdministrators() {
     (admin) => admin.status === "ACTIVE"
   ).length;
 
-  const inactiveCount = administrators.filter(
-    (admin) => admin.status !== "ACTIVE"
-  ).length;
+  const inactiveCount = administrators.length - activeCount;
 
   return (
     <div className="sa-admins-page">
-
-      {/* TOP BRAND HEADER */}
       <header className="sa-admins-topbar">
         <div className="sa-admins-brand">
           <div className="sa-admins-brand-icon">
             <ShieldCheck size={23} />
           </div>
-
           <div>
             <h2>WorkSphere</h2>
             <span>SUPER ADMINISTRATION</span>
@@ -204,7 +158,6 @@ function SuperAdminAdministrators() {
         </div>
       </header>
 
-      {/* NAVIGATION */}
       <nav className="sa-admins-navigation">
         <button
           onClick={() => navigate("/super-admin/dashboard")}
@@ -222,17 +175,11 @@ function SuperAdminAdministrators() {
         </button>
       </nav>
 
-      {/* MAIN CONTENT */}
       <main className="sa-admins-content">
-
         <div className="sa-admins-header">
           <div>
-            <span className="sa-admins-eyebrow">
-              PLATFORM MANAGEMENT
-            </span>
-
+            <span className="sa-admins-eyebrow">PLATFORM MANAGEMENT</span>
             <h1>Administrator Management</h1>
-
             <p>
               Manage company administrator accounts across all
               WorkSphere companies.
@@ -251,17 +198,10 @@ function SuperAdminAdministrators() {
           </button>
         </div>
 
-        {error && (
-          <div className="sa-admins-alert error">{error}</div>
-        )}
+        {error && <div className="sa-admins-alert error">{error}</div>}
+        {success && <div className="sa-admins-alert success">{success}</div>}
 
-        {success && (
-          <div className="sa-admins-alert success">{success}</div>
-        )}
-
-        {/* STATISTICS */}
         <section className="sa-admins-stats">
-
           <div className="sa-admins-stat-card">
             <div className="sa-admins-stat-icon purple">
               <Users size={22} />
@@ -291,12 +231,9 @@ function SuperAdminAdministrators() {
               <h2>{inactiveCount}</h2>
             </div>
           </div>
-
         </section>
 
-        {/* ADMINISTRATOR TABLE */}
         <section className="sa-admins-table-card">
-
           <div className="sa-admins-table-header">
             <div>
               <h2>All Administrators</h2>
@@ -325,9 +262,7 @@ function SuperAdminAdministrators() {
           </div>
 
           {loading ? (
-            <div className="sa-admins-empty">
-              Loading administrators...
-            </div>
+            <div className="sa-admins-empty">Loading administrators...</div>
           ) : filteredAdministrators.length === 0 ? (
             <div className="sa-admins-empty">
               <Users size={34} />
@@ -346,7 +281,6 @@ function SuperAdminAdministrators() {
                     <th>Actions</th>
                   </tr>
                 </thead>
-
                 <tbody>
                   {filteredAdministrators.map((admin) => (
                     <tr key={admin.membershipId}>
@@ -355,7 +289,6 @@ function SuperAdminAdministrators() {
                           <div className="sa-admins-avatar">
                             {admin.fullName?.charAt(0)?.toUpperCase() || "A"}
                           </div>
-
                           <div>
                             <strong>{admin.fullName}</strong>
                             <span>{admin.email}</span>
@@ -380,9 +313,7 @@ function SuperAdminAdministrators() {
                       <td>
                         <span
                           className={`sa-admins-status ${
-                            admin.status === "ACTIVE"
-                              ? "active"
-                              : "inactive"
+                            admin.status === "ACTIVE" ? "active" : "inactive"
                           }`}
                         >
                           {admin.status}
@@ -412,7 +343,6 @@ function SuperAdminAdministrators() {
         </section>
       </main>
 
-      {/* ADD ADMINISTRATOR MODAL */}
       {showModal && (
         <div
           className="sa-admins-modal-overlay"
@@ -427,7 +357,6 @@ function SuperAdminAdministrators() {
                 <h2>Add Administrator</h2>
                 <p>Create a company administrator account.</p>
               </div>
-
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
@@ -445,7 +374,6 @@ function SuperAdminAdministrators() {
                 required
               >
                 <option value="">Select company</option>
-
                 {companies.map((company) => (
                   <option key={company.id} value={company.id}>
                     {company.name}
@@ -464,7 +392,6 @@ function SuperAdminAdministrators() {
                     required
                   />
                 </div>
-
                 <div>
                   <label>Last Name</label>
                   <input

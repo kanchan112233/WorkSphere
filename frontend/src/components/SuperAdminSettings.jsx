@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ShieldCheck,
@@ -7,7 +7,6 @@ import {
   Settings,
   Save,
   Wrench,
-  Building2,
 } from "lucide-react";
 
 const DEFAULT_SETTINGS = {
@@ -17,24 +16,24 @@ const DEFAULT_SETTINGS = {
   allowRegistrations: true,
 };
 
-const API_URL = "http://localhost:8080/api/v1/super-admin/settings";
-
-const getHeaders = () => ({
-  "Content-Type": "application/json",
-  Authorization: `Bearer ${localStorage.getItem("worksphereToken")}`,
-});
-
 function SuperAdminSettings() {
   const navigate = useNavigate();
 
-  const [settings, setSettings] = useState({
-  platformName: "WorkSphere",
-  supportEmail: "support@worksphere.com",
-  maintenanceMode: false,
-  allowRegistrations: true,
-});
+  const [settings, setSettings] = useState(() => {
+    try {
+      const savedSettings = localStorage.getItem(
+        "workspherePlatformSettings"
+      );
 
-const [saved, setSaved] = useState(false);
+      return savedSettings
+        ? { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) }
+        : DEFAULT_SETTINGS;
+    } catch {
+      return DEFAULT_SETTINGS;
+    }
+  });
+
+  const [saved, setSaved] = useState(false);
 
   const handleChange = (e) => {
     const { name, value, checked, type } = e.target;
@@ -50,12 +49,17 @@ const [saved, setSaved] = useState(false);
   const saveSettings = (e) => {
     e.preventDefault();
 
-    localStorage.setItem(
-      "workspherePlatformSettings",
-      JSON.stringify(settings)
-    );
+    try {
+      localStorage.setItem(
+        "workspherePlatformSettings",
+        JSON.stringify(settings)
+      );
 
-    setSaved(true);
+      setSaved(true);
+    } catch {
+      setSaved(false);
+      alert("Unable to save settings in this browser.");
+    }
   };
 
   return (
@@ -65,11 +69,13 @@ const [saved, setSaved] = useState(false);
           <div className="sa-settings-logo">
             <ShieldCheck size={23} />
           </div>
+
           <div>
             <h2>WorkSphere</h2>
             <span>SUPER ADMINISTRATION</span>
           </div>
         </div>
+
         <span className="sa-settings-user">Super Admin</span>
       </header>
 
@@ -78,7 +84,9 @@ const [saved, setSaved] = useState(false);
           <LayoutDashboard size={17} />
           Dashboard
         </button>
+
         <span>/</span>
+
         <button className="active">
           <Settings size={17} />
           Platform Settings
@@ -106,6 +114,7 @@ const [saved, setSaved] = useState(false);
               <div className="sa-settings-icon purple">
                 <Settings size={20} />
               </div>
+
               <div>
                 <h2>General Information</h2>
                 <p>Basic information about your platform.</p>
@@ -141,6 +150,7 @@ const [saved, setSaved] = useState(false);
               <div className="sa-settings-icon orange">
                 <Wrench size={20} />
               </div>
+
               <div>
                 <h2>Platform Controls</h2>
                 <p>Control access and platform availability.</p>
@@ -150,8 +160,11 @@ const [saved, setSaved] = useState(false);
             <div className="sa-settings-option">
               <div>
                 <strong>Maintenance Mode</strong>
-                <p>Indicate that the platform is under maintenance.</p>
+                <p>
+                  Indicate that the platform is under maintenance.
+                </p>
               </div>
+
               <label className="sa-settings-switch">
                 <input
                   type="checkbox"
@@ -166,8 +179,11 @@ const [saved, setSaved] = useState(false);
             <div className="sa-settings-option">
               <div>
                 <strong>Company Registration</strong>
-                <p>Allow new companies to register on WorkSphere.</p>
+                <p>
+                  Allow new companies to register on WorkSphere.
+                </p>
               </div>
+
               <label className="sa-settings-switch">
                 <input
                   type="checkbox"

@@ -12,8 +12,7 @@ import {
 
 import Navbar from "./Navbar";
 import Footer from "./Footer";
-
-const API = "http://localhost:8080/api/v1/companies/register";
+import { companyApi } from "../services/api";
 
 export default function CompanyRegister() {
   const [form, setForm] = useState({
@@ -49,28 +48,16 @@ export default function CompanyRegister() {
     setError("");
 
     try {
-      const response = await fetch(API, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          name: form.name.trim(),
-          slug: form.slug.trim(),
-          admin: {
-            firstName: form.firstName.trim(),
-            lastName: form.lastName.trim(),
-            email: form.email.trim(),
-            password: form.password
-          }
-        })
+      await companyApi.register({
+        name: form.name.trim(),
+        slug: form.slug.trim(),
+        admin: {
+          firstName: form.firstName.trim(),
+          lastName: form.lastName.trim(),
+          email: form.email.trim(),
+          password: form.password
+        }
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Registration failed.");
-      }
 
       setMessage(
         "Your registration request has been submitted successfully. You can log in after Super Admin approval."
@@ -98,11 +85,8 @@ export default function CompanyRegister() {
       <main className="ws-register-page">
         <div className="container">
           <div className="row align-items-center justify-content-between g-5">
-
-            {/* LEFT CONTENT */}
             <div className="col-lg-5">
               <div className="ws-register-intro">
-
                 <span className="ws-register-eyebrow">
                   <Building2 size={16} />
                   WORKSPHERE FOR BUSINESS
@@ -120,7 +104,6 @@ export default function CompanyRegister() {
                 </p>
 
                 <div className="ws-register-benefits">
-
                   <div className="ws-benefit">
                     <div className="ws-benefit-icon">
                       <ClipboardCheck size={21} />
@@ -150,21 +133,17 @@ export default function CompanyRegister() {
                       <p>Your company workspace is activated after approval.</p>
                     </div>
                   </div>
-
                 </div>
 
                 <div className="ws-register-trust">
                   <CheckCircle2 size={18} />
                   Simple setup. Organized teamwork. Better productivity.
                 </div>
-
               </div>
             </div>
 
-            {/* RIGHT FORM */}
             <div className="col-lg-6 col-xl-6">
               <div className="ws-register-card">
-
                 <div className="ws-register-card-header">
                   <div>
                     <span className="ws-form-step">COMPANY REGISTRATION</span>
@@ -190,7 +169,6 @@ export default function CompanyRegister() {
                 )}
 
                 <form onSubmit={handleSubmit}>
-
                   <div className="ws-form-section-title">
                     <span>01</span>
                     Company details
@@ -322,7 +300,6 @@ export default function CompanyRegister() {
                     {loading ? "Submitting request..." : "Submit registration"}
                     {!loading && <ArrowRight size={18} />}
                   </button>
-
                 </form>
 
                 <div className="ws-register-login">
@@ -334,10 +311,8 @@ export default function CompanyRegister() {
                   <ShieldCheck size={15} />
                   Your registration details are handled securely.
                 </div>
-
               </div>
             </div>
-
           </div>
         </div>
       </main>
