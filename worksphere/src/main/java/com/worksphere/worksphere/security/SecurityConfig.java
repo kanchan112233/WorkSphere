@@ -51,7 +51,7 @@ public class SecurityConfig {
         configuration.setAllowedOrigins(
                 List.of(
                         "http://localhost:5173",
-                        "https://YOUR-FRONTEND-DOMAIN"
+                        "https://frontend-one-taupe-17.vercel.app"
                 )
         );
 
