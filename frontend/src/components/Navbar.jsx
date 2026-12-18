@@ -1,12 +1,26 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { BriefcaseBusiness, Menu, X } from "lucide-react";
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const navigate = useNavigate();
 
   const closeMenu = () => setMenuOpen(false);
+
+  const goToCompanyContact = () => {
+    closeMenu();
+
+    if (window.location.pathname === "/") {
+      document.getElementById("company-contact")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    } else {
+      navigate("/#company-contact");
+    }
+  };
 
   return (
     <nav className="navbar navbar-expand-lg bg-white shadow-sm sticky-top ws-navbar">
@@ -35,23 +49,31 @@ export default function Navbar() {
           <ul className="navbar-nav ms-auto align-items-lg-center gap-lg-3">
 
             <li className="nav-item">
-              <Link className="nav-link fw-semibold" to="/" onClick={closeMenu}>
+              <Link
+                className="nav-link fw-semibold"
+                to="/"
+                onClick={closeMenu}
+              >
                 Home
               </Link>
             </li>
 
             <li className="nav-item">
-              <Link
-                className="nav-link fw-semibold"
-                to="/#company-contact"
-                onClick={closeMenu}
+              <button
+                type="button"
+                className="nav-link fw-semibold border-0 bg-transparent"
+                onClick={goToCompanyContact}
               >
                 Company & Contact
-              </Link>
+              </button>
             </li>
 
             <li className="nav-item">
-              <Link className="nav-link fw-semibold" to="/login" onClick={closeMenu}>
+              <Link
+                className="nav-link fw-semibold"
+                to="/login"
+                onClick={closeMenu}
+              >
                 Login
               </Link>
             </li>
